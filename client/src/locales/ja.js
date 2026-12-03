@@ -7,6 +7,7 @@ export default {
     finance: '財務',
     demandForecast: '需要予測',
     restocking: '補充発注',
+    reports: 'レポート',
     companyName: '触媒コンポーネンツ',
     subtitle: '在庫管理システム'
   },
@@ -301,6 +302,31 @@ export default {
     sanFrancisco: 'サンフランシスコ',
     london: 'ロンドン',
     tokyo: '東京'
+  },
+
+  // Reports
+  reports: {
+    title: 'パフォーマンスレポート',
+    description: '四半期の実績指標と月次トレンドを表示します',
+    quarterlyPerformance: '四半期別実績',
+    monthlyRevenueTrend: '月別収益の推移',
+    monthOverMonth: '前月比分析',
+    quarter: '四半期',
+    month: '月',
+    totalOrders: '総注文数',
+    totalRevenue: '総収益',
+    avgOrderValue: '平均注文額',
+    fulfillmentRate: '履行率',
+    orders: '注文数',
+    revenue: '収益',
+    change: '増減額',
+    growthRate: '成長率',
+    avgMonthlyRevenue: '月平均収益',
+    bestQuarter: '最高実績の四半期',
+    notAvailable: '該当なし',
+    monthLabel: '{year}年{month}',
+    noData: '選択したフィルターに該当するレポートデータがありません',
+    loadError: 'レポートの読み込みに失敗しました'
   },
 
   // Months

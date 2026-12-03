@@ -15,7 +15,8 @@ tests/
 │   ├── test_misc_endpoints.py # Demand, backlog, spending tests (14 tests)
 │   ├── test_tasks.py          # Tasks endpoint tests (18 tests)
 │   ├── test_restock.py        # Restocking recommendation and order tests (38 tests)
-│   └── test_purchase_orders.py # Purchase order endpoint tests (26 tests)
+│   ├── test_purchase_orders.py # Purchase order endpoint tests (26 tests)
+│   └── test_reports.py        # Quarterly and monthly report tests (22 tests)
 └── README.md           # This file
 ```
 
