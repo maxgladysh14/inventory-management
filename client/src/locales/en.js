@@ -11,6 +11,14 @@ export default {
     subtitle: 'Inventory Management System'
   },
 
+  // Theme switcher
+  theme: {
+    switchToDark: 'Switch to dark mode',
+    switchToLight: 'Switch to light mode',
+    dark: 'Dark',
+    light: 'Light'
+  },
+
   // Dashboard
   dashboard: {
     title: 'Overview',
