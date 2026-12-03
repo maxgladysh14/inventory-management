@@ -50,7 +50,7 @@ class TestRestockRecommendations:
 
         for item in data["items"]:
             for field in ("sku", "name", "category", "trend", "forecasted_demand",
-                          "quantity_on_hand", "shortfall", "unit_cost",
+                          "quantity_on_hand", "quantity_on_order", "shortfall", "unit_cost",
                           "recommended_quantity", "line_total", "lead_time_days", "partial"):
                 assert field in item
 
@@ -59,6 +59,7 @@ class TestRestockRecommendations:
         data = client.get("/api/restock/recommendations?budget=5000").json()
         for item in data["items"]:
             assert item["shortfall"] > 0
+            assert item["quantity_on_order"] == 0  # no orders submitted in this test
             assert item["shortfall"] == item["forecasted_demand"] - item["quantity_on_hand"]
 
         skus = [item["sku"] for item in data["items"]]
@@ -225,3 +226,57 @@ class TestRestockOrders:
         """Test malformed orders are validation errors."""
         response = client.post("/api/restock-orders", json=payload)
         assert response.status_code == 422
+
+
+class TestRestockOnOrder:
+    """Submitted orders count toward the shortfall so they are not re-recommended."""
+
+    def test_submitted_order_reduces_shortfall(self, client):
+        """Test a partial order on one SKU lowers that SKU's shortfall by the ordered units."""
+        before = {i["sku"]: i for i in client.get("/api/restock/recommendations?budget=0").json()["items"]}
+        assert before["FLT-405"]["shortfall"] > 100
+
+        client.post("/api/restock-orders", json={"budget": 10000, "items": [{"sku": "FLT-405", "quantity": 100}]})
+
+        after = {i["sku"]: i for i in client.get("/api/restock/recommendations?budget=0").json()["items"]}
+        assert after["FLT-405"]["quantity_on_order"] == 100
+        assert after["FLT-405"]["shortfall"] == before["FLT-405"]["shortfall"] - 100
+
+    def test_fully_ordered_sku_drops_out(self, client):
+        """Test a SKU whose whole shortfall is on order is no longer recommended."""
+        before = {i["sku"]: i for i in client.get("/api/restock/recommendations?budget=0").json()["items"]}
+        shortfall = before["GSK-203"]["shortfall"]
+
+        client.post("/api/restock-orders", json={"budget": 100000, "items": [{"sku": "GSK-203", "quantity": shortfall}]})
+
+        skus = [i["sku"] for i in client.get("/api/restock/recommendations?budget=0").json()["items"]]
+        assert "GSK-203" not in skus
+
+    def test_repeat_order_not_recommended_again(self, client, full_cost):
+        """Test placing the recommended order leaves nothing to recommend for those lines."""
+        recs = client.get(f"/api/restock/recommendations?budget={full_cost}").json()
+        items = [{"sku": i["sku"], "quantity": i["recommended_quantity"]}
+                 for i in recs["items"] if i["recommended_quantity"] > 0]
+        assert client.post("/api/restock-orders", json={"budget": full_cost, "items": items}).status_code == 201
+
+        again = client.get(f"/api/restock/recommendations?budget={full_cost}").json()
+        assert again["items"] == []
+        assert again["full_cost"] == 0
+
+
+class TestRestockNonFiniteInput:
+    """Infinite or NaN money values are validation errors, not server errors."""
+
+    @pytest.mark.parametrize("budget", ["inf", "-inf", "nan", "1e400"])
+    def test_recommendations_reject_non_finite_budget(self, client, budget):
+        """Test a non-finite budget query returns 422."""
+        response = client.get(f"/api/restock/recommendations?budget={budget}")
+        assert response.status_code == 422
+
+    def test_order_rejects_infinite_budget(self, client):
+        """Test 1e400 in JSON (parsed as Infinity) is rejected and nothing is stored."""
+        body = '{"budget": 1e400, "items": [{"sku": "FLT-405", "quantity": 1}]}'
+        response = client.post("/api/restock-orders", content=body,
+                               headers={"Content-Type": "application/json"})
+        assert response.status_code == 422
+        assert main.restock_orders == []
