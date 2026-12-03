@@ -55,6 +55,7 @@ Always document non-obvious logic changes with comments
 - `GET /api/dashboard/summary` - All filters
 - `GET /api/demand`, `/api/backlog` - No filters
 - `GET /api/spending/*` - Summary, monthly, categories, transactions
+- `GET /api/reports/quarterly`, `/api/reports/monthly-trends` - All filters (warehouse, category, status, month)
 - `GET/POST /api/tasks`, `PATCH/DELETE /api/tasks/{id}` - In-memory user tasks; PATCH toggles pending/completed
 - `GET /api/restock/recommendations?budget=` - Ranked restock lines within budget (increasing trend first, then largest shortfall)
 - `GET/POST /api/restock-orders` - In-memory restocking orders; server prices lines and sets lead time per category

@@ -136,7 +136,7 @@
       <div class="fact"><span class="k">Frontend</span><span class="v">Vue 3 + Vite</span><span class="s">port 3000, history-mode router</span></div>
       <div class="fact"><span class="k">Backend</span><span class="v">FastAPI + Uvicorn</span><span class="s">port 8001, 22 routes under /api</span></div>
       <div class="fact"><span class="k">Data</span><span class="v">9 JSON files</span><span class="s">loaded once, mutated in memory</span></div>
-      <div class="fact"><span class="k">Tests</span><span class="v">114 pytest cases</span><span class="s">FastAPI TestClient, backend only</span></div>
+      <div class="fact"><span class="k">Tests</span><span class="v">136 pytest cases</span><span class="s">FastAPI TestClient, backend only</span></div>
     </div>
   </header>
 
@@ -310,7 +310,7 @@
           <tr><td><span class="method get">GET</span></td><td><code>/api/demand</code></td><td>none</td><td>demand_forecasts.json</td></tr>
           <tr><td><span class="method get">GET</span></td><td><code>/api/backlog</code></td><td>none</td><td>backlog_items.json, flags items with a purchase order and returns its id</td></tr>
           <tr><td><span class="method get">GET</span></td><td><code>/api/spending/summary</code>, <code>/monthly</code>, <code>/categories</code>, <code>/transactions</code></td><td>none</td><td>spending.json, transactions.json</td></tr>
-          <tr><td><span class="method get">GET</span></td><td><code>/api/reports/quarterly</code>, <code>/api/reports/monthly-trends</code></td><td>none</td><td>computed from orders at request time</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/api/reports/quarterly</code>, <code>/api/reports/monthly-trends</code></td><td>warehouse, category, status, month</td><td>computed from filtered orders at request time</td></tr>
           <tr><td><span class="method get">GET</span> <span class="method write">POST</span></td><td><code>/api/tasks</code></td><td>none</td><td>tasks.json, in-memory list, newest first</td></tr>
           <tr><td><span class="method write">PATCH</span> <span class="method write">DELETE</span></td><td><code>/api/tasks/{id}</code></td><td>none</td><td>PATCH toggles status; DELETE removes</td></tr>
           <tr><td><span class="method get">GET</span></td><td><code>/api/restock/recommendations</code></td><td>budget</td><td>demand_forecasts.json, ranked and filled greedily within the budget</td></tr>
@@ -404,7 +404,7 @@
 │   └── pyproject.toml       uv project, Python >= 3.11
 ├── tests/
 │   ├── pytest.ini
-│   └── backend/             conftest + 6 test modules, 114 tests
+│   └── backend/             conftest + 7 test modules, 136 tests
 ├── scripts/                 start.sh, stop.sh
 ├── docs/                    this page, dashboard screenshot
 └── .claude/                 agents, commands, hooks, skills, launch.json</code></pre>

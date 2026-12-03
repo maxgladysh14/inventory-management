@@ -354,81 +354,95 @@ def get_recent_transactions():
     """Get recent transactions"""
     return recent_transactions
 
-@app.get("/api/reports/quarterly")
-def get_quarterly_reports():
-    """Get quarterly performance reports"""
-    # Calculate quarterly statistics from orders
+class QuarterlyReport(BaseModel):
+    quarter: str  # e.g. "Q1-2025"
+    total_orders: int
+    total_revenue: float
+    delivered_orders: int
+    avg_order_value: float
+    fulfillment_rate: float  # percent of orders delivered
+
+class MonthlyTrend(BaseModel):
+    month: str  # YYYY-MM
+    order_count: int
+    revenue: float
+    delivered_count: int
+
+def order_year_month(order: dict) -> Optional[tuple]:
+    """(year, month) from an order's ISO order_date, or None if it is missing or malformed."""
+    order_date = order.get('order_date') or ''
+    try:
+        year, month = int(order_date[0:4]), int(order_date[5:7])
+    except ValueError:
+        return None
+    return (year, month) if 1 <= month <= 12 else None
+
+def filtered_report_orders(warehouse, category, status, month) -> list:
+    """Orders narrowed by the global filter bar, same rules as /api/orders."""
+    return filter_by_month(apply_filters(orders, warehouse, category, status), month)
+
+@app.get("/api/reports/quarterly", response_model=List[QuarterlyReport])
+def get_quarterly_reports(
+    warehouse: Optional[str] = None,
+    category: Optional[str] = None,
+    status: Optional[str] = None,
+    month: Optional[str] = None
+):
+    """Quarterly performance from orders, honoring the global filters."""
     quarters = {}
-
-    for order in orders:
-        order_date = order.get('order_date', '')
-        # Determine quarter
-        if '2025-01' in order_date or '2025-02' in order_date or '2025-03' in order_date:
-            quarter = 'Q1-2025'
-        elif '2025-04' in order_date or '2025-05' in order_date or '2025-06' in order_date:
-            quarter = 'Q2-2025'
-        elif '2025-07' in order_date or '2025-08' in order_date or '2025-09' in order_date:
-            quarter = 'Q3-2025'
-        elif '2025-10' in order_date or '2025-11' in order_date or '2025-12' in order_date:
-            quarter = 'Q4-2025'
-        else:
+    for order in filtered_report_orders(warehouse, category, status, month):
+        year_month = order_year_month(order)
+        if year_month is None:
             continue
-
-        if quarter not in quarters:
-            quarters[quarter] = {
-                'quarter': quarter,
-                'total_orders': 0,
-                'total_revenue': 0,
-                'delivered_orders': 0,
-                'avg_order_value': 0
-            }
-
-        quarters[quarter]['total_orders'] += 1
-        quarters[quarter]['total_revenue'] += order.get('total_value', 0)
+        year, month_number = year_month
+        # Derive the quarter from the date instead of hard-coding 2025 months,
+        # so orders from any year are counted. The key sorts chronologically;
+        # sorting the "Qn-YYYY" label would put Q1-2026 before Q2-2025.
+        key = (year, (month_number - 1) // 3 + 1)
+        data = quarters.setdefault(key, {
+            'quarter': f"Q{key[1]}-{year}",
+            'total_orders': 0,
+            'total_revenue': 0.0,
+            'delivered_orders': 0,
+        })
+        data['total_orders'] += 1
+        data['total_revenue'] += order.get('total_value', 0)
         if order.get('status') == 'Delivered':
-            quarters[quarter]['delivered_orders'] += 1
+            data['delivered_orders'] += 1
 
-    # Calculate averages and fulfillment rate
     result = []
-    for q, data in quarters.items():
-        if data['total_orders'] > 0:
-            data['avg_order_value'] = round(data['total_revenue'] / data['total_orders'], 2)
-            data['fulfillment_rate'] = round((data['delivered_orders'] / data['total_orders']) * 100, 1)
+    for key in sorted(quarters):
+        data = quarters[key]
+        # Round money once here so float sums (7551977.410000001) never reach the UI.
+        data['avg_order_value'] = round(data['total_revenue'] / data['total_orders'], 2)
+        data['total_revenue'] = round(data['total_revenue'], 2)
+        data['fulfillment_rate'] = round(data['delivered_orders'] / data['total_orders'] * 100, 1)
         result.append(data)
-
-    # Sort by quarter
-    result.sort(key=lambda x: x['quarter'])
     return result
 
-@app.get("/api/reports/monthly-trends")
-def get_monthly_trends():
-    """Get month-over-month trends"""
+@app.get("/api/reports/monthly-trends", response_model=List[MonthlyTrend])
+def get_monthly_trends(
+    warehouse: Optional[str] = None,
+    category: Optional[str] = None,
+    status: Optional[str] = None,
+    month: Optional[str] = None
+):
+    """Month-over-month order count and revenue, honoring the global filters."""
     months = {}
-
-    for order in orders:
-        order_date = order.get('order_date', '')
-        if not order_date:
+    for order in filtered_report_orders(warehouse, category, status, month):
+        year_month = order_year_month(order)
+        if year_month is None:
             continue
-
-        # Extract month (format: YYYY-MM-DD)
-        month = order_date[:7]  # Gets YYYY-MM
-
-        if month not in months:
-            months[month] = {
-                'month': month,
-                'order_count': 0,
-                'revenue': 0,
-                'delivered_count': 0
-            }
-
-        months[month]['order_count'] += 1
-        months[month]['revenue'] += order.get('total_value', 0)
+        key = f"{year_month[0]:04d}-{year_month[1]:02d}"
+        data = months.setdefault(key, {'month': key, 'order_count': 0, 'revenue': 0.0, 'delivered_count': 0})
+        data['order_count'] += 1
+        data['revenue'] += order.get('total_value', 0)
         if order.get('status') == 'Delivered':
-            months[month]['delivered_count'] += 1
+            data['delivered_count'] += 1
 
-    # Convert to list and sort
-    result = list(months.values())
-    result.sort(key=lambda x: x['month'])
+    result = [months[key] for key in sorted(months)]
+    for data in result:
+        data['revenue'] = round(data['revenue'], 2)
     return result
 
 # Tasks: in-memory, user-created (same lifecycle as purchase orders).
