@@ -55,7 +55,7 @@
                 <td>{{ money(q.avg_order_value) }}</td>
                 <td>
                   <span :class="['badge', getFulfillmentClass(q.fulfillment_rate)]">
-                    {{ q.fulfillment_rate }}%
+                    {{ Number(q.fulfillment_rate).toFixed(1) }}%
                   </span>
                 </td>
               </tr>
@@ -275,7 +275,7 @@ export default {
 .no-data {
   padding: 2rem;
   text-align: center;
-  color: #94a3b8;
+  color: var(--color-text-subtle);
   font-size: 0.875rem;
 }
 
@@ -308,19 +308,19 @@ export default {
 .bar {
   width: 100%;
   min-height: 2px;
-  background: #3b82f6;
+  background: var(--chart-blue);
   border-radius: 4px 4px 0 0;
   transition: height 0.3s ease, background 0.15s ease;
   cursor: pointer;
 }
 
 .bar:hover {
-  background: #2563eb;
+  background: var(--color-primary-solid);
 }
 
 .bar-label {
   font-size: 0.75rem;
-  color: #64748b;
+  color: var(--color-text-muted);
   text-align: center;
   transform: rotate(-45deg);
   white-space: nowrap;
@@ -328,12 +328,12 @@ export default {
 }
 
 .positive-change {
-  color: #16a34a;
+  color: var(--color-success);
   font-weight: 600;
 }
 
 .negative-change {
-  color: #dc2626;
+  color: var(--color-danger);
   font-weight: 600;
 }
 </style>

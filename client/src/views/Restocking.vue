@@ -313,7 +313,7 @@ onBeforeUnmount(() => clearTimeout(debounceTimer))
 .budget-label {
   font-size: 0.875rem;
   font-weight: 600;
-  color: #64748b;
+  color: var(--color-text-muted);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -321,13 +321,13 @@ onBeforeUnmount(() => clearTimeout(debounceTimer))
 .budget-value {
   font-size: 1.5rem;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--color-text);
   letter-spacing: -0.025em;
 }
 
 .budget-hint {
   font-size: 0.813rem;
-  color: #64748b;
+  color: var(--color-text-muted);
 }
 
 .budget-slider {
@@ -336,7 +336,7 @@ onBeforeUnmount(() => clearTimeout(debounceTimer))
   width: 100%;
   height: 6px;
   border-radius: 999px;
-  background: linear-gradient(to right, #2563eb 0, #2563eb var(--fill, 0%), #e2e8f0 var(--fill, 0%), #e2e8f0 100%);
+  background: linear-gradient(to right, var(--color-primary-solid) 0, var(--color-primary-solid) var(--fill, 0%), var(--chart-track) var(--fill, 0%), var(--chart-track) 100%);
   outline: none;
   cursor: pointer;
   margin: 0.5rem 0;
@@ -353,18 +353,18 @@ onBeforeUnmount(() => clearTimeout(debounceTimer))
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #2563eb;
-  border: 2px solid white;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.3);
+  background: var(--color-primary-solid);
+  border: 2px solid var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .budget-slider::-moz-range-thumb {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #2563eb;
-  border: 2px solid white;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.3);
+  background: var(--color-primary-solid);
+  border: 2px solid var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .budget-slider::-moz-range-track {
@@ -372,7 +372,7 @@ onBeforeUnmount(() => clearTimeout(debounceTimer))
 }
 
 .budget-slider:focus-visible {
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.35);
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
 }
 
 .stat-date {
@@ -385,9 +385,9 @@ onBeforeUnmount(() => clearTimeout(debounceTimer))
   justify-content: space-between;
   align-items: center;
   gap: 0.75rem;
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
-  color: #166534;
+  background: var(--color-success-bg);
+  border: 1px solid var(--color-success-border);
+  color: var(--color-success-fg);
   border-radius: 10px;
   padding: 0.875rem 1.25rem;
   margin-bottom: 1.25rem;
@@ -396,14 +396,14 @@ onBeforeUnmount(() => clearTimeout(debounceTimer))
 }
 
 .success-panel a {
-  color: #2563eb;
+  color: var(--color-primary);
   font-weight: 600;
 }
 
 .place-order-btn {
-  background: #2563eb;
-  color: white;
-  border: 1px solid #2563eb;
+  background: var(--color-primary-solid);
+  color: var(--color-on-primary);
+  border: 1px solid var(--color-primary);
   border-radius: 8px;
   padding: 0.5rem 1rem;
   font-size: 0.875rem;
@@ -413,23 +413,23 @@ onBeforeUnmount(() => clearTimeout(debounceTimer))
 }
 
 .place-order-btn:hover:not(:disabled) {
-  background: #1d4ed8;
+  background: var(--color-primary-solid-hover);
 }
 
 .place-order-btn:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.35);
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
 }
 
 .place-order-btn:disabled {
-  background: #94a3b8;
-  border-color: #94a3b8;
+  background: var(--color-text-subtle);
+  border-color: var(--color-text-subtle);
   cursor: not-allowed;
 }
 
 .empty-state {
   padding: 1rem 0;
-  color: #64748b;
+  color: var(--color-text-muted);
   font-size: 0.875rem;
 }
 
@@ -450,20 +450,20 @@ onBeforeUnmount(() => clearTimeout(debounceTimer))
 
 .item-sku {
   font-weight: 600;
-  color: #0f172a;
+  color: var(--color-text);
 }
 
 .item-name {
   font-size: 0.813rem;
-  color: #64748b;
+  color: var(--color-text-muted);
 }
 
 tr.muted td {
-  color: #94a3b8;
+  color: var(--color-text-subtle);
 }
 
 tr.muted .item-sku {
-  color: #94a3b8;
+  color: var(--color-text-subtle);
 }
 
 .sr-only {
@@ -485,20 +485,20 @@ tr.muted .item-sku {
 
 .retry-btn {
   padding: 0.4rem 1rem;
-  background: #ffffff;
-  color: #991b1b;
-  border: 1px solid #fecaca;
+  background: var(--color-surface);
+  color: var(--color-danger-fg);
+  border: 1px solid var(--color-danger-border);
   border-radius: 6px;
   font-weight: 600;
   cursor: pointer;
 }
 
 .retry-btn:hover {
-  background: #fee2e2;
+  background: var(--color-danger-bg);
 }
 
 .retry-btn:focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 </style>
