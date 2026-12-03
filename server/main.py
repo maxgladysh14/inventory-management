@@ -1,4 +1,8 @@
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi.encoders import jsonable_encoder
+import math
 from fastapi.middleware.cors import CORSMiddleware
 from typing import List, Literal, Optional
 from pydantic import BaseModel, Field, field_validator
@@ -55,6 +59,22 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+def _json_safe(value):
+    """Replace Infinity/NaN with strings so a validation error can be serialized."""
+    if isinstance(value, float) and not math.isfinite(value):
+        return str(value)
+    if isinstance(value, dict):
+        return {k: _json_safe(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(v) for v in value]
+    return value
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(request: Request, exc: RequestValidationError):
+    # FastAPI's default 422 echoes the rejected input. When that input is 1e400
+    # (parsed as Infinity), JSON encoding fails and the client gets a 500 instead.
+    return JSONResponse(status_code=422, content={"detail": _json_safe(jsonable_encoder(exc.errors()))})
 
 # Data models
 class InventoryItem(BaseModel):
@@ -121,7 +141,9 @@ class CreatePurchaseOrderRequest(BaseModel):
     backlog_item_id: str = Field(min_length=1)
     supplier_name: str = Field(min_length=1, max_length=120)
     quantity: int = Field(gt=0)
-    unit_cost: float = Field(gt=0)
+    # allow_inf_nan=False: JSON like 1e400 parses to Infinity, which would be stored
+    # and later serialized as null.
+    unit_cost: float = Field(gt=0, allow_inf_nan=False)
     expected_delivery_date: str
     notes: Optional[str] = Field(default=None, max_length=1000)
 
@@ -194,6 +216,7 @@ class RestockRecommendation(BaseModel):
     trend: str
     forecasted_demand: int
     quantity_on_hand: int
+    quantity_on_order: int
     shortfall: int
     unit_cost: float
     recommended_quantity: int
@@ -233,7 +256,8 @@ class RestockItemRequest(BaseModel):
     quantity: int = Field(gt=0)
 
 class CreateRestockOrderRequest(BaseModel):
-    budget: float = Field(gt=0)
+    # Finite only: to_cents(inf) raises OverflowError, which would surface as a 500.
+    budget: float = Field(gt=0, allow_inf_nan=False)
     items: List[RestockItemRequest] = Field(min_length=1)
 
     @field_validator("items")
@@ -482,8 +506,21 @@ def to_cents(amount: float) -> int:
 def lead_days_for(category: str) -> int:
     return CATEGORY_LEAD_DAYS.get(category, DEFAULT_LEAD_DAYS)
 
-def shortfall_of(forecast: dict) -> int:
-    return max(0, forecast["forecasted_demand"] - forecast["quantity_on_hand"])
+def quantities_on_order() -> dict:
+    """Units per SKU already covered by submitted restock orders.
+
+    Submitted orders don't change quantity_on_hand (nothing has been received yet),
+    so without this the same shortfall would be recommended, and ordered, again.
+    """
+    on_order = {}
+    for order in restock_orders:
+        for line in order["lines"]:
+            on_order[line["sku"]] = on_order.get(line["sku"], 0) + line["quantity"]
+    return on_order
+
+def shortfall_of(forecast: dict, on_order: dict) -> int:
+    covered = forecast["quantity_on_hand"] + on_order.get(forecast["item_sku"], 0)
+    return max(0, forecast["forecasted_demand"] - covered)
 
 def next_restock_number() -> int:
     numbers = []
@@ -494,24 +531,25 @@ def next_restock_number() -> int:
     return max(numbers, default=0) + 1
 
 @app.get("/api/restock/recommendations", response_model=RestockRecommendations)
-def get_restock_recommendations(budget: float = Query(0, ge=0)):
+def get_restock_recommendations(budget: float = Query(0, ge=0, allow_inf_nan=False)):
     """Recommend forecast items to restock within a budget.
 
     Ranking: items whose demand trend is increasing come first, then everything else;
-    within each group the largest shortfall (forecasted demand minus stock on hand)
-    comes first. The budget is filled greedily down that list: a line is funded in
+    within each group the largest shortfall (forecasted demand minus stock on hand
+    minus units already on order from submitted restock orders) comes first. The budget is filled greedily down that list: a line is funded in
     full if it fits, otherwise with as many whole units as the remaining budget buys
     (flagged partial). Lines the budget never reaches are returned with quantity 0.
     """
-    candidates = [f for f in demand_forecasts if shortfall_of(f) > 0]
-    candidates.sort(key=lambda f: (f["trend"].lower() != "increasing", -shortfall_of(f)))
+    on_order = quantities_on_order()
+    candidates = [f for f in demand_forecasts if shortfall_of(f, on_order) > 0]
+    candidates.sort(key=lambda f: (f["trend"].lower() != "increasing", -shortfall_of(f, on_order)))
 
     remaining = to_cents(budget)
     full_cost = 0
     total = 0
     items = []
     for forecast in candidates:
-        shortfall = shortfall_of(forecast)
+        shortfall = shortfall_of(forecast, on_order)
         unit = to_cents(forecast["unit_cost"])
         full_cost += unit * shortfall
         quantity = min(shortfall, remaining // unit) if unit > 0 else shortfall
@@ -525,6 +563,7 @@ def get_restock_recommendations(budget: float = Query(0, ge=0)):
             trend=forecast["trend"],
             forecasted_demand=forecast["forecasted_demand"],
             quantity_on_hand=forecast["quantity_on_hand"],
+            quantity_on_order=on_order.get(forecast["item_sku"], 0),
             shortfall=shortfall,
             unit_cost=forecast["unit_cost"],
             recommended_quantity=quantity,
