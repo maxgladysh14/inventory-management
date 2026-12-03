@@ -6,6 +6,7 @@ export default {
     orders: 'Orders',
     finance: 'Finance',
     demandForecast: 'Demand Forecast',
+    restocking: 'Restocking',
     companyName: 'Catalyst Components',
     subtitle: 'Inventory Management System'
   },
@@ -54,6 +55,8 @@ export default {
       shortage: 'Shortage',
       daysDelayed: 'Days Delayed',
       priority: 'Priority',
+      createPO: 'Create PO',
+      viewPO: 'View PO',
       unitsShort: 'units short',
       days: 'days'
     },
@@ -112,6 +115,15 @@ export default {
     onTimeDelivery: 'On-Time Delivery',
     itemsCount: '{count} items',
     quantity: 'Qty',
+    submittedOrders: 'Submitted Orders',
+    submittedSubtitle: 'Restocking orders you have submitted. These are not affected by the filters.',
+    submittedEmpty: 'No restocking orders yet. Create one from the Restocking tab.',
+    goToRestocking: 'Go to Restocking',
+    submittedTable: {
+      submitted: 'Submitted',
+      leadTime: 'Lead Time',
+      days: '{count} days'
+    },
     table: {
       orderNumber: 'Order Number',
       orderId: 'Order ID',
@@ -127,6 +139,41 @@ export default {
       expectedDelivery: 'Expected Delivery',
       actualDelivery: 'Actual Delivery'
     }
+  },
+
+  // Restocking
+  restocking: {
+    title: 'Restocking',
+    description: 'Choose a budget and review recommended restock quantities, ranked by demand and shortfall',
+    budgetLabel: 'Restocking Budget',
+    budgetHint: 'Full coverage of all shortfalls: {amount}',
+    selectedTotal: 'Selected Total',
+    remainingBudget: 'Remaining Budget',
+    selectedLines: 'Selected Lines',
+    estimatedDelivery: 'Estimated Delivery',
+    recommendations: 'Recommendations',
+    table: {
+      select: 'Select',
+      item: 'Item',
+      category: 'Category',
+      trend: 'Trend',
+      shortfall: 'Shortfall',
+      quantity: 'Quantity',
+      unitCost: 'Unit Cost',
+      lineTotal: 'Line Total',
+      leadTime: 'Lead Time (days)'
+    },
+    partial: 'Partial',
+    overBudget: 'Over budget',
+    placeOrder: 'Place Order',
+    placingOrder: 'Placing order...',
+    success: 'Order {orderNumber} submitted. Expected delivery: {date}.',
+    viewInOrders: 'View in Orders',
+    empty: 'Nothing needs restocking right now.',
+    error: 'Failed to load restocking recommendations',
+    orderError: 'Failed to place the order',
+    retry: 'Retry',
+    overBudgetWarning: 'Your selection costs more than the budget. Retry loading recommendations or raise the budget.'
   },
 
   // Finance/Spending
@@ -204,6 +251,7 @@ export default {
     shipped: 'Shipped',
     processing: 'Processing',
     backordered: 'Backordered',
+    submitted: 'Submitted',
     inStock: 'In Stock',
     lowStock: 'Low Stock',
     adequate: 'Adequate'
@@ -309,6 +357,47 @@ export default {
     english: 'English',
     japanese: 'Japanese',
     selectLanguage: 'Select Language'
+  },
+
+  // Purchase Order modal
+  purchaseOrder: {
+    createTitle: 'Create Purchase Order',
+    viewTitle: 'Purchase Order',
+    sku: 'SKU',
+    orderId: 'Order',
+    shortage: 'Shortage',
+    units: 'units',
+    supplierName: 'Supplier name',
+    supplierPlaceholder: 'Enter supplier name',
+    quantity: 'Quantity',
+    unitCost: 'Unit cost',
+    expectedDelivery: 'Expected delivery date',
+    notes: 'Notes',
+    notesPlaceholder: 'Optional notes for the supplier',
+    optional: 'optional',
+    total: 'Total',
+    create: 'Create PO',
+    creating: 'Creating…',
+    close: 'Close',
+    retry: 'Retry',
+    loading: 'Loading purchase order…',
+    loadError: 'Failed to load purchase order',
+    createError: 'Failed to create purchase order',
+    poId: 'PO ID',
+    status: 'Status',
+    statusPending: 'Pending',
+    supplier: 'Supplier',
+    createdDate: 'Created',
+    noNotes: 'No notes',
+    validation: {
+      supplierRequired: 'Supplier name is required',
+      supplierTooLong: 'Supplier name must be 120 characters or fewer',
+      quantityInvalid: 'Quantity must be a whole number greater than 0',
+      unitCostInvalid: 'Unit cost must be greater than 0',
+      dateRequired: 'Expected delivery date is required',
+      datePast: 'Expected delivery date cannot be in the past',
+      notesTooLong: 'Notes must be 1000 characters or fewer'
+    }
   },
 
   // Common
