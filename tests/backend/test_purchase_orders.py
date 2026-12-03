@@ -107,6 +107,17 @@ class TestCreatePurchaseOrder:
         assert response.status_code == 422
         assert main.purchase_orders == []
 
+    def test_infinite_unit_cost_rejected(self, client, po_payload):
+        """Test 1e400 in JSON (parsed as Infinity) is rejected and nothing is stored."""
+        body = (
+            '{"backlog_item_id": "1", "supplier_name": "Acme", "quantity": 1, '
+            f'"unit_cost": 1e400, "expected_delivery_date": "{po_payload['expected_delivery_date']}"}}'
+        )
+        response = client.post("/api/purchase-orders", content=body,
+                               headers={"Content-Type": "application/json"})
+        assert response.status_code == 422
+        assert main.purchase_orders == []
+
     @pytest.mark.parametrize("field", ["backlog_item_id", "supplier_name", "quantity",
                                        "unit_cost", "expected_delivery_date"])
     def test_missing_required_field(self, client, po_payload, field):
