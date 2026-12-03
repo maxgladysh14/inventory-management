@@ -35,5 +35,11 @@ recent_transactions = load_json_file('transactions.json')
 # Load purchase orders
 purchase_orders = load_json_file('purchase_orders.json')
 
+# Load tasks (user-created; starts empty like purchase orders)
+tasks = load_json_file('tasks.json')
+
+# Load restocking orders (submitted from the Restocking tab; starts empty)
+restock_orders = load_json_file('restock_orders.json')
+
 # All data is now loaded from JSON files in the data/ directory
 # This allows for easier maintenance and updates of the sample data

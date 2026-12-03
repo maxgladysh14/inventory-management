@@ -29,6 +29,55 @@
 
       <div class="card">
         <div class="card-header">
+          <h3 class="card-title">{{ t('orders.submittedOrders') }} ({{ restockOrders.length }})</h3>
+        </div>
+        <p class="submitted-subtitle">{{ t('orders.submittedSubtitle') }}</p>
+        <div v-if="restockOrders.length === 0" class="submitted-empty">
+          {{ t('orders.submittedEmpty') }}
+          <router-link to="/restocking">{{ t('orders.goToRestocking') }}</router-link>
+        </div>
+        <div v-else class="table-container">
+          <table class="submitted-table">
+            <thead>
+              <tr>
+                <th>{{ t('orders.table.orderNumber') }}</th>
+                <th>{{ t('orders.submittedTable.submitted') }}</th>
+                <th>{{ t('orders.table.items') }}</th>
+                <th>{{ t('orders.table.totalValue') }}</th>
+                <th>{{ t('orders.submittedTable.leadTime') }}</th>
+                <th>{{ t('orders.table.expectedDelivery') }}</th>
+                <th>{{ t('orders.table.status') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="order in restockOrders" :key="order.id">
+                <td><strong>{{ order.order_number }}</strong></td>
+                <td>{{ formatDate(order.created_date) }}</td>
+                <td>
+                  <details class="items-details">
+                    <summary class="items-summary">
+                      {{ t('orders.itemsCount', { count: order.lines.length }) }}
+                    </summary>
+                    <div class="items-dropdown">
+                      <div v-for="line in order.lines" :key="line.sku" class="item-entry">
+                        <span class="item-name">{{ line.sku }} - {{ translateProductName(line.name) }}</span>
+                        <span class="item-meta">{{ t('orders.quantity') }}: {{ line.quantity }}</span>
+                      </div>
+                    </div>
+                  </details>
+                </td>
+                <td><strong>{{ currencySymbol }}{{ formatMoney(order.total_cost) }}</strong></td>
+                <td>{{ t('orders.submittedTable.days', { count: order.lead_time_days }) }}</td>
+                <td>{{ formatDate(order.expected_delivery) }}</td>
+                <td><span class="badge info">{{ t('status.submitted') }}</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
           <h3 class="card-title">{{ t('orders.allOrders') }} ({{ orders.length }})</h3>
         </div>
         <div class="table-container">
@@ -95,6 +144,7 @@ export default {
     const loading = ref(true)
     const error = ref(null)
     const orders = ref([])
+    const restockOrders = ref([])
 
     // Use shared filters
     const {
@@ -124,6 +174,21 @@ export default {
       }
     }
 
+    // Independent of filters and of loadOrders; failure leaves the section empty
+    const loadRestockOrders = async () => {
+      try {
+        const result = await api.getRestockOrders()
+        restockOrders.value = Array.isArray(result) ? result : []
+      } catch (err) {
+        console.error('Failed to load restock orders:', err)
+        restockOrders.value = []
+      }
+    }
+
+    const formatMoney = (value) => {
+      return Number(value || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    }
+
     // Watch for filter changes and reload data
     watch([selectedPeriod, selectedLocation, selectedCategory, selectedStatus], () => {
       loadOrders()
@@ -146,20 +211,32 @@ export default {
     const formatDate = (dateString) => {
       const { currentLocale } = useI18n()
       const locale = currentLocale.value === 'ja' ? 'ja-JP' : 'en-US'
-      return new Date(dateString).toLocaleDateString(locale, {
+      // Restock order dates are date-only ("2026-12-13"); parse those as local dates,
+      // since new Date() reads them as UTC midnight and shows the previous day west of UTC.
+      const dateOnly = typeof dateString === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateString)
+      const date = dateOnly
+        ? new Date(...dateString.split('-').map((part, i) => Number(part) - (i === 1 ? 1 : 0)))
+        : new Date(dateString)
+      if (isNaN(date.getTime())) return '—'
+      return date.toLocaleDateString(locale, {
         year: 'numeric',
         month: 'short',
         day: 'numeric'
       })
     }
 
-    onMounted(loadOrders)
+    onMounted(() => {
+      loadOrders()
+      loadRestockOrders()
+    })
 
     return {
       t,
       loading,
       error,
       orders,
+      restockOrders,
+      formatMoney,
       getOrdersByStatus,
       getOrderStatusClass,
       formatDate,
@@ -172,6 +249,29 @@ export default {
 </script>
 
 <style scoped>
+.submitted-subtitle {
+  margin: 0 0 0.75rem;
+  color: #64748b;
+  font-size: 0.875rem;
+}
+
+.submitted-empty {
+  padding: 0.5rem 0;
+  color: #64748b;
+  font-size: 0.875rem;
+}
+
+.submitted-empty a {
+  color: #2563eb;
+  font-weight: 500;
+  margin-left: 0.25rem;
+}
+
+.submitted-table {
+  width: 100%;
+  min-width: 760px;
+}
+
 /* Fixed table layout to prevent column shifting */
 .orders-table {
   table-layout: fixed;

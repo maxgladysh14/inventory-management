@@ -47,6 +47,7 @@ npm install && npm run dev
 **Filter System**: 4 filters (Time Period, Warehouse, Category, Order Status) apply to all data via query params
 **Data Flow**: Vue filters → `client/src/api.js` → FastAPI → In-memory filtering → Pydantic validation → Computed properties
 **Reactivity**: Raw data in refs (`allOrders`, `inventoryItems`), derived data in computed properties
+Always document non-obvious logic changes with comments
 
 ## API Endpoints
 - `GET /api/inventory` - Filters: warehouse, category
@@ -54,6 +55,10 @@ npm install && npm run dev
 - `GET /api/dashboard/summary` - All filters
 - `GET /api/demand`, `/api/backlog` - No filters
 - `GET /api/spending/*` - Summary, monthly, categories, transactions
+- `GET/POST /api/tasks`, `PATCH/DELETE /api/tasks/{id}` - In-memory user tasks; PATCH toggles pending/completed
+- `GET /api/restock/recommendations?budget=` - Ranked restock lines within budget (increasing trend first, then largest shortfall)
+- `GET/POST /api/restock-orders` - In-memory restocking orders; server prices lines and sets lead time per category
+- `POST /api/purchase-orders`, `GET /api/purchase-orders/{backlog_item_id}` - In-memory POs, one per backlog (shortage) item; `/api/backlog` returns `purchase_order_id`
 
 ## Common Issues
 1. Use unique keys in v-for (not `index`) - use `sku`, `month`, etc.

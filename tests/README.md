@@ -12,7 +12,10 @@ tests/
 │   ├── test_inventory.py      # Inventory endpoint tests (10 tests)
 │   ├── test_orders.py         # Orders endpoint tests (15 tests)
 │   ├── test_dashboard.py      # Dashboard endpoint tests (13 tests)
-│   └── test_misc_endpoints.py # Demand, backlog, spending tests (13 tests)
+│   ├── test_misc_endpoints.py # Demand, backlog, spending tests (14 tests)
+│   ├── test_tasks.py          # Tasks endpoint tests (18 tests)
+│   ├── test_restock.py        # Restocking recommendation and order tests (30 tests)
+│   └── test_purchase_orders.py # Purchase order endpoint tests (25 tests)
 └── README.md           # This file
 ```
 
